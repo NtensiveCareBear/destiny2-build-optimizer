@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Destiny 2 Build Optimizer</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .elem-arc{color:#7ad7ff} .elem-solar{color:#f0a860} .elem-void{color:#b389ff}
+  .elem-stasis{color:#6ad0e0} .elem-strand{color:#7fe07f} .elem-kinetic{color:#d0d0d0}
+  .elem-prismatic{background:linear-gradient(90deg,#f0a860,#b389ff,#7fe07f);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+  .badge-red{background:#e5484d;color:#fff} .badge-orange{background:#f2820a;color:#fff}
+  .badge-yellow{background:#f5d90a;color:#222} .badge-green{background:#46a758;color:#fff}
+  .badge-purple{background:#8e4ec6;color:#fff}
+  .radial-red{color:#e5484d}.radial-orange{color:#f2820a}.radial-yellow{color:#f5d90a}
+  .radial-green{color:#46a758}.radial-purple{color:#8e4ec6}
+  .selectable{cursor:pointer;transition:all .12s} .selectable:hover{border-color:#8e4ec6}
+  .sel-active{outline:2px solid #8e4ec6;background:rgba(142,78,198,.15)}
+</style>
+</head>
+<body class="min-h-screen bg-base-300">
+
+<!-- Navbar -->
+<div class="navbar bg-base-100 shadow-lg sticky top-0 z-50">
+  <div class="flex-1">
+    <span class="text-xl font-bold px-3">🛡️ Destiny 2 <span class="elem-prismatic">Build Optimizer</span></span>
+    <span id="seasonBadge" class="badge badge-outline">season —</span>
+  </div>
+  <div class="flex-none gap-2">
+    <span id="itemCount" class="text-sm opacity-60 hidden md:inline">— items</span>
+    <select id="themeSel" class="select select-sm select-bordered">
+      <option value="night">Night</option><option value="business">Business</option>
+      <option value="dark">Dark</option><option value="synthwave">Synthwave</option>
+      <option value="dracula">Dracula</option>
+    </select>
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto p-4">
+  <div role="tablist" class="tabs tabs-boxed mb-4 w-fit">
+    <a role="tab" class="tab tab-active" id="tabBuildBtn" onclick="showTab('build')">⚔️ Build Optimizer</a>
+    <a role="tab" class="tab" id="tabBrowseBtn" onclick="showTab('browse')">🔍 Item Browser</a>
+  </div>
+
+  <!-- ===================== BUILD TAB ===================== -->
+  <div id="tabBuild" class="grid lg:grid-cols-3 gap-4">
+    <!-- selectors -->
+    <div class="lg:col-span-2 space-y-4">
+      <div class="card bg-base-100 shadow">
+        <div class="card-body gap-3">
+          <h2 class="card-title text-base">1 · Subclass & Context</h2>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="form-control"><div class="label"><span class="label-text">Class</span></div>
+              <select id="classSel" class="select select-bordered"></select></label>
+            <label class="form-control"><div class="label"><span class="label-text">Subclass</span></div>
+              <select id="subclassSel" class="select select-bordered"></select></label>
+            <label class="form-control"><div class="label"><span class="label-text">Activity</span></div>
+              <select id="activitySel" class="select select-bordered"></select></label>
+            <label class="form-control"><div class="label"><span class="label-text">Role / Goal</span></div>
+              <select id="roleSel" class="select select-bordered"></select></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow">
+        <div class="card-body gap-3">
+          <h2 class="card-title text-base">2 · Weapons</h2>
+          <div class="grid sm:grid-cols-3 gap-3" id="weaponSlots"></div>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow">
+        <div class="card-body gap-2">
+          <h2 class="card-title text-base">3 · Exotic Armor <span class="badge badge-sm">max 1</span></h2>
+          <div id="exoticArmorList" class="grid sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="card bg-base-100 shadow">
+          <div class="card-body gap-2">
+            <h2 class="card-title text-base">4 · Aspects <span class="badge badge-sm">max 2</span></h2>
+            <div id="aspectList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+        <div class="card bg-base-100 shadow">
+          <div class="card-body gap-2">
+            <h2 class="card-title text-base">5 · Fragments <span id="fragElem" class="badge badge-sm">—</span></h2>
+            <div id="fragmentList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- score panel -->
+    <div class="lg:col-span-1">
+      <div class="card bg-base-100 shadow sticky top-20">
+        <div class="card-body items-center text-center gap-3">
+          <h2 class="card-title">Build Viability</h2>
+          <div id="scoreRadial" class="radial-progress radial-green text-4xl font-bold"
+               style="--value:0;--size:9rem;--thickness:10px;">0</div>
+          <div id="scoreTier" class="badge badge-lg">—</div>
+          <button class="btn btn-primary btn-block" onclick="scoreBuild()">Recalculate Score</button>
+          <div id="violations" class="w-full space-y-1"></div>
+          <div class="divider my-1">Breakdown</div>
+          <div id="breakdown" class="w-full text-sm text-left space-y-1 max-h-72 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== BROWSE TAB ===================== -->
+  <div id="tabBrowse" class="hidden">
+    <div class="card bg-base-100 shadow mb-4"><div class="card-body">
+      <div class="flex flex-wrap gap-3 items-end">
+        <label class="form-control"><div class="label"><span class="label-text">Search</span></div>
+          <input id="brSearch" class="input input-bordered input-sm w-48" placeholder="name…"/></label>
+        <label class="form-control"><div class="label"><span class="label-text">Type</span></div>
+          <select id="brType" class="select select-bordered select-sm">
+            <option value="">any</option><option>weapon</option><option>armor</option>
+            <option>mod</option><option>artifact_perk</option><option>exotic_class_perk</option></select></label>
+        <label class="form-control"><div class="label"><span class="label-text">Class</span></div>
+          <select id="brClass" class="select select-bordered select-sm"></select></label>
+        <label class="form-control"><div class="label"><span class="label-text">Element</span></div>
+          <select id="brElement" class="select select-bordered select-sm"></select></label>
+        <label class="form-control"><div class="label"><span class="label-text">Role ctx</span></div>
+          <select id="brRole" class="select select-bordered select-sm"></select></label>
+        <label class="label cursor-pointer gap-2"><span class="label-text">Exotic only</span>
+          <input id="brExotic" type="checkbox" class="toggle toggle-secondary"/></label>
+        <button class="btn btn-sm btn-primary" onclick="loadBrowse()">Apply</button>
+      </div>
+    </div></div>
+    <div id="browseGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+  </div>
+</div>
+
+<dialog id="itemModal" class="modal"><div class="modal-box max-w-2xl" id="itemModalBox"></div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form></dialog>
+
+<script>
+const API = "";  // same origin
+const ELEM = {}; let CLASSES=[],ELEMENTS=[],ROLES=[],ACTS=[],SUBS=[];
+const build = { subclass_id:null, element:null, weapons:{Kinetic:null,Energy:null,Power:null},
+                exotic_armor:null, aspects:new Set(), fragments:new Set() };
+
+const $ = s => document.querySelector(s);
+async function api(path){ const r = await fetch(API+path); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+async function apiPost(path,body){ const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); return r.json(); }
+const elemName = id => (ELEMENTS.find(e=>e.element_id==id)||{}).name || "";
+const elemClass = n => "elem-"+(n||"kinetic").toLowerCase();
+
+function opt(sel, arr, valKey, txtKey, blank){
+  sel.innerHTML = (blank?`<option value="">${blank}</option>`:"") +
+    arr.map(a=>`<option value="${a[valKey]}">${a[txtKey]}</option>`).join(""); }
+
+async function init(){
+  [CLASSES,ELEMENTS,ROLES,ACTS,SUBS] = await Promise.all(
+    [api("/classes"),api("/elements"),api("/roles"),api("/activities"),api("/subclasses")]);
+  const health = await api("/health");
+  $("#seasonBadge").textContent = "season "+health.season;
+  $("#itemCount").textContent = health.items+" items";
+  opt($("#classSel"),CLASSES,"class_id","name","— class —");
+  opt($("#activitySel"),ACTS,"activity_id","name","(any activity)");
+  opt($("#roleSel"),ROLES,"role_id","name","(any role)");
+  opt($("#brClass"),CLASSES,"class_id","name","any class");
+  opt($("#brElement"),ELEMENTS,"element_id","name","any element");
+  opt($("#brRole"),ROLES,"role_id","name","(no ctx)");
+  // weapon slots
+  $("#weaponSlots").innerHTML = ["Kinetic","Energy","Power"].map(s=>
+    `<label class="form-control"><div class="label"><span class="label-text">${s}</span></div>
+     <input list="wl_${s}" id="wsel_${s}" class="input input-bordered input-sm" placeholder="search weapon…"
+       oninput="pickWeapon('${s}',this.value)"><datalist id="wl_${s}"></datalist></label>`).join("");
+  ["Kinetic","Energy","Power"].forEach(loadWeaponList);
+  $("#classSel").onchange = onClass;
+  $("#subclassSel").onchange = onSubclass;
+  $("#themeSel").onchange = e => document.documentElement.setAttribute("data-theme",e.target.value);
+  $("#brSearch").onkeydown = e => { if(e.key==="Enter") loadBrowse(); };
+}
+
+function onClass(){
+  const cid = $("#classSel").value;
+  const subs = SUBS.filter(s=>s.class_id==cid);
+  opt($("#subclassSel"),subs,"subclass_id","name","— subclass —");
+  build.exotic_armor=null; build.aspects.clear(); build.fragments.clear();
+  $("#exoticArmorList").innerHTML=$("#aspectList").innerHTML=$("#fragmentList").innerHTML="";
+}
+
+async function onSubclass(){
+  const sid = $("#subclassSel").value; if(!sid) return;
+  build.subclass_id = +sid; build.aspects.clear(); build.fragments.clear(); build.exotic_armor=null;
+  const sub = SUBS.find(s=>s.subclass_id==sid);
+  build.element = sub.element_name;
+  $("#fragElem").textContent = sub.element_name;
+  $("#fragElem").className = "badge badge-sm "+elemClass(sub.element_name);
+  const o = await api("/subclasses/"+sid+"/options");
+  renderPickList("#fragmentList",o.fragments,"fragment_id",build.fragments,2*99);
+  renderPickList("#aspectList",o.aspects,"aspect_id",build.aspects,2);
+  $("#exoticArmorList").innerHTML = o.exotic_armor.map(a=>
+    `<div class="card card-compact bg-base-200 border border-base-300 selectable p-2" data-id="${a.item_id}"
+        onclick="pickExotic(this,${a.item_id})" title="${(a.description||'').replace(/"/g,'&quot;')}">
+        <span class="text-sm font-semibold">${a.name}</span></div>`).join("");
+}
+
+function renderPickList(sel,arr,idKey,store,max){
+  $(sel).innerHTML = arr.map(x=>
+    `<div class="card card-compact bg-base-200 border border-base-300 selectable p-2" data-id="${x[idKey]}"
+        onclick="togglePick(this,'${idKey}',${x[idKey]},${max})">
+        <div class="font-semibold text-sm">${x.name}</div>
+        <div class="text-xs opacity-60 line-clamp-2">${x.description||''}</div></div>`).join("")
+    || `<div class="opacity-50 text-sm">none found</div>`;
+}
+function togglePick(el,kind,id,max){
+  const store = kind==="fragment_id"?build.fragments:build.aspects;
+  if(store.has(id)){ store.delete(id); el.classList.remove("sel-active"); }
+  else { if(store.size>=max){ toast(`Max ${max} allowed`); return; } store.add(id); el.classList.add("sel-active"); }
+  scoreBuild();
+}
+function pickExotic(el,id){
+  document.querySelectorAll("#exoticArmorList .sel-active").forEach(e=>e.classList.remove("sel-active"));
+  if(build.exotic_armor===id){ build.exotic_armor=null; }
+  else { build.exotic_armor=id; el.classList.add("sel-active"); }
+  scoreBuild();
+}
+let WLISTS={};
+async function loadWeaponList(slot){
+  const items = await api(`/items?type=weapon&limit=300`);
+  WLISTS[slot]=items;
+  $(`#wl_${slot}`).innerHTML = items.map(i=>`<option value="${i.name}">`).join("");
+}
+function pickWeapon(slot,val){
+  const it = (WLISTS[slot]||[]).find(i=>i.name===val);
+  build.weapons[slot] = it?it.item_id:null; if(it) scoreBuild();
+}
+
+async function scoreBuild(){
+  if(!build.subclass_id){ return; }
+  const comps=[];
+  Object.values(build.weapons).forEach(id=>{ if(id) comps.push({kind:"item",id}); });
+  if(build.exotic_armor) comps.push({kind:"item",id:build.exotic_armor});
+  build.aspects.forEach(id=>comps.push({kind:"aspect",id}));
+  build.fragments.forEach(id=>comps.push({kind:"fragment",id}));
+  const spec={ subclass_id:build.subclass_id,
+    activity_id: $("#activitySel").value?+$("#activitySel").value:null,
+    role_id: $("#roleSel").value?+$("#roleSel").value:null, components:comps };
+  const r = await apiPost("/score",spec);
+  renderScore(r);
+}
+
+function renderScore(r){
+  const rad=$("#scoreRadial");
+  rad.style.setProperty("--value",r.score);
+  rad.textContent=r.score;
+  rad.className="radial-progress text-4xl font-bold radial-"+r.tier;
+  const tb=$("#scoreTier"); tb.textContent=r.label; tb.className="badge badge-lg badge-"+r.tier;
+  $("#violations").innerHTML = (r.violations||[]).map(v=>
+    `<div class="alert alert-error p-2 text-xs">⛔ ${v}</div>`).join("");
+  $("#breakdown").innerHTML = (r.breakdown||[]).map(b=>{
+    const pos=b.points>=0; return `<div class="flex justify-between gap-2 border-b border-base-300 pb-1">
+      <span class="opacity-80">${b.factor}<br><span class="text-xs opacity-50">${b.note||''}</span></span>
+      <span class="font-mono ${pos?'text-success':'text-error'}">${pos?'+':''}${Math.round(b.points)}</span></div>`;
+  }).join("") || '<div class="opacity-50">Pick a subclass and gear to score.</div>';
+}
+
+// ---------- Browse ----------
+async function loadBrowse(){
+  const p=new URLSearchParams();
+  const map={type:"#brType",class_id:"#brClass",element_id:"#brElement",q:"#brSearch",role_id:"#brRole"};
+  for(const [k,s] of Object.entries(map)){ const v=$(s).value; if(v) p.set(k,v); }
+  if($("#brExotic").checked) p.set("exotic","true");
+  p.set("limit","120");
+  const items = await api("/items?"+p.toString());
+  $("#browseGrid").innerHTML = items.map(i=>{
+    const en=elemName(i.element_id);
+    return `<div class="card card-compact bg-base-100 shadow hover:shadow-lg cursor-pointer" onclick="showItem(${i.item_id})">
+      <div class="card-body">
+        <div class="flex justify-between items-start gap-2">
+          <span class="font-semibold">${i.is_exotic?'⭐ ':''}${i.name}</span>
+          <span class="badge badge-sm badge-${i.tier}">${i.viability}</span></div>
+        <div class="text-xs opacity-60">${i.type}${i.subtype?' · '+i.subtype:''}
+          ${en?`· <span class="${elemClass(en)}">${en}</span>`:''}</div>
+      </div></div>`;
+  }).join("") || '<div class="opacity-50 col-span-full">No items match.</div>';
+}
+async function showItem(id){
+  const d = await api("/items/"+id);
+  const en=elemName(d.element_id);
+  const via = (d.viability||[]).slice(0,6).map(v=>`<span class="badge badge-${v.tier} badge-sm mr-1">${v.score}</span>`).join("");
+  $("#itemModalBox").innerHTML = `
+    <h3 class="text-lg font-bold">${d.is_exotic?'⭐ ':''}${d.name}</h3>
+    <div class="text-sm opacity-70 mb-2">${d.type}${d.subtype?' · '+d.subtype:''} ${en?`· <span class="${elemClass(en)}">${en}</span>`:''}</div>
+    ${d.description?`<p class="text-sm mb-3">${d.description}</p>`:''}
+    ${d.weapon?`<div class="stats stats-horizontal bg-base-200 text-xs mb-3">
+      ${['rpm','range_stat','handling','reload','shot_dmg'].filter(k=>d.weapon[k]!=null).map(k=>
+      `<div class="stat p-2"><div class="stat-title text-xs">${k}</div><div class="stat-value text-sm">${d.weapon[k]}</div></div>`).join('')}</div>`:''}
+    ${d.tags&&d.tags.length?`<div class="mb-2">${d.tags.map(t=>`<span class="badge badge-outline badge-sm mr-1">${t}</span>`).join('')}</div>`:''}
+    <div class="text-xs opacity-60 mb-1">Viability samples: ${via||'—'}</div>
+    <div class="collapse collapse-arrow bg-base-200 mt-2"><input type="checkbox"/>
+      <div class="collapse-title text-sm font-medium">Sources (${(d.sources||[]).length})</div>
+      <div class="collapse-content text-xs">${(d.sources||[]).map(s=>
+        `<div class="border-b border-base-300 py-1"><b>${s.source}</b> <span class="opacity-60">${s.locator||''}</span><br>
+         <span class="opacity-70">${(s.quote||'').slice(0,180)}</span></div>`).join('')||'—'}</div></div>`;
+  $("#itemModal").showModal();
+}
+
+function showTab(t){
+  $("#tabBuild").classList.toggle("hidden",t!=="build");
+  $("#tabBrowse").classList.toggle("hidden",t!=="browse");
+  $("#tabBuildBtn").classList.toggle("tab-active",t==="build");
+  $("#tabBrowseBtn").classList.toggle("tab-active",t==="browse");
+  if(t==="browse" && !$("#browseGrid").innerHTML) loadBrowse();
+}
+function toast(msg){ const d=document.createElement("div");
+  d.className="toast toast-top toast-center z-50"; d.innerHTML=`<div class="alert alert-warning">${msg}</div>`;
+  document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
+
+init().catch(e=>{ document.body.insertAdjacentHTML('afterbegin',
+  `<div class="alert alert-error m-4">Failed to reach API: ${e.message}. Is the server running?</div>`); });
+</script>
+</body>
+</html>

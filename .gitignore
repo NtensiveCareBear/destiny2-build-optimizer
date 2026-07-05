@@ -1,0 +1,28 @@
+# Secrets — NEVER commit
+.env
+
+# Generated database + manifest cache (rebuilt from sources / Bungie API)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.sqlite
+data/manifest_cache/
+
+# Source documents (community-owned; supply your own — see sources/README.md)
+sources/*.xlsx
+sources/*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
